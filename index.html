@@ -157,7 +157,7 @@
 <body>
 <div id="app">
   <div class="header">
-    <div id="headerMonth" class="header-title">HawkDiary v0.7</div>
+    <div id="headerMonth" class="header-title">HawkDiary v0.8</div>
     <div class="header-actions">
       <button class="btn" onclick="jumpToToday()">今月</button>
       <button id="btnToggle" class="btn" onclick="toggleView()">リスト比較</button>
@@ -278,7 +278,7 @@
   var TODAY_KEY = fmtDate(TODAY);
   var NEWLINE = String.fromCharCode(10);
 
-  var START_YEAR = TODAY.getFullYear() - 2;
+  var START_YEAR = 2024;
   var END_YEAR = TODAY.getFullYear() + 2;
 
   var allItems = [];
@@ -565,7 +565,7 @@
     var cell = el ? el.closest('[data-date]') : null;
     if (cell && cell.dataset.date) {
       var parts = cell.dataset.date.split('-');
-      document.getElementById('headerMonth').textContent = parts[0] + '年 ' + Number(parts[1]) + '月 v0.7';
+      document.getElementById('headerMonth').textContent = parts[0] + '年 ' + Number(parts[1]) + '月 v0.8';
     }
   }
 
@@ -582,7 +582,7 @@
     document.getElementById('listView').style.display = isListView ? 'flex' : 'none';
     document.getElementById('btnToggle').textContent = isListView ? 'カレンダー' : 'リスト比較';
     if (isListView) {
-      document.getElementById('headerMonth').textContent = 'リスト比較 v0.7';
+      document.getElementById('headerMonth').textContent = 'リスト比較 v0.8';
       resetCompareDates();
     } else {
       updateCalendarHeader();
