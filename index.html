@@ -157,7 +157,7 @@
 <body>
 <div id="app">
   <div class="header">
-    <div id="headerMonth" class="header-title">HawkDiary v0.6</div>
+    <div id="headerMonth" class="header-title">HawkDiary v0.7</div>
     <div class="header-actions">
       <button class="btn" onclick="jumpToToday()">今月</button>
       <button id="btnToggle" class="btn" onclick="toggleView()">リスト比較</button>
@@ -256,8 +256,12 @@
         <label>GAS ウェブアプリURL（/exec で終わるURL）</label>
         <input type="url" id="inpGasUrl" placeholder="https://script.google.com/macros/s/.../exec">
       </div>
+      <div class="form-group">
+        <label>合言葉（APIトークン）</label>
+        <input type="password" id="inpApiToken" placeholder="Code.gs で設定した合言葉">
+      </div>
       <div style="font-size:12px; color:#555; line-height:1.5;">
-        ※ URLはこのiPhone（ブラウザ）内だけに保存され、GitHub上には公開されません。
+        ※ URLと合言葉はこのiPhone（ブラウザ）内だけに保存され、GitHub上には公開されません。
       </div>
     </div>
     <div class="modal-footer">
@@ -311,13 +315,19 @@
   }
 
   var STORAGE_KEY_URL = 'hawkdiary_gas_url';
+  var STORAGE_KEY_TOKEN = 'hawkdiary_api_token';
 
   function getGasUrl() {
     return (localStorage.getItem(STORAGE_KEY_URL) || '').trim();
   }
 
+  function getApiToken() {
+    return (localStorage.getItem(STORAGE_KEY_TOKEN) || '').trim();
+  }
+
   function openSettings() {
     document.getElementById('inpGasUrl').value = getGasUrl();
+    document.getElementById('inpApiToken').value = getApiToken();
     document.getElementById('settingsModal').classList.add('open');
   }
 
@@ -327,24 +337,31 @@
 
   function saveSettings() {
     var url = document.getElementById('inpGasUrl').value.trim();
+    var token = document.getElementById('inpApiToken').value.trim();
     if (!url || url.indexOf('https://script.google.com/') !== 0) {
       alert('https://script.google.com/ から始まるGASのURLを入力してください。');
       return;
     }
+    if (!token) {
+      alert('合言葉（APIトークン）を入力してください。');
+      return;
+    }
     localStorage.setItem(STORAGE_KEY_URL, url);
+    localStorage.setItem(STORAGE_KEY_TOKEN, token);
     closeSettings();
     reloadData();
   }
 
   function reloadData() {
     var gasUrl = getGasUrl();
-    if (!gasUrl) {
+    var token = getApiToken();
+    if (!gasUrl || !token) {
       openSettings();
       return;
     }
     showLoading(true);
     var sep = gasUrl.indexOf('?') >= 0 ? '&' : '?';
-    fetch(gasUrl + sep + 'api=1', { method: 'GET', redirect: 'follow' })
+    fetch(gasUrl + sep + 'api=1&token=' + encodeURIComponent(token), { method: 'GET', redirect: 'follow' })
       .then(function(res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
@@ -548,7 +565,7 @@
     var cell = el ? el.closest('[data-date]') : null;
     if (cell && cell.dataset.date) {
       var parts = cell.dataset.date.split('-');
-      document.getElementById('headerMonth').textContent = parts[0] + '年 ' + Number(parts[1]) + '月 v0.6';
+      document.getElementById('headerMonth').textContent = parts[0] + '年 ' + Number(parts[1]) + '月 v0.7';
     }
   }
 
@@ -565,7 +582,7 @@
     document.getElementById('listView').style.display = isListView ? 'flex' : 'none';
     document.getElementById('btnToggle').textContent = isListView ? 'カレンダー' : 'リスト比較';
     if (isListView) {
-      document.getElementById('headerMonth').textContent = 'リスト比較 v0.6';
+      document.getElementById('headerMonth').textContent = 'リスト比較 v0.7';
       resetCompareDates();
     } else {
       updateCalendarHeader();
@@ -671,6 +688,7 @@
     });
     var payload = {
       action: 'saveDay',
+      token: getApiToken(),
       date: editDateKey,
       items: cleaned
     };
@@ -738,7 +756,7 @@
       renderLists();
       jumpToToday();
 
-      if (getGasUrl()) {
+      if (getGasUrl() && getApiToken()) {
         reloadData();
       } else {
         openSettings();
