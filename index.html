@@ -24,7 +24,52 @@
     padding: 8px 10px; background: #fff; border-bottom: 1px solid #d8dee6;
     flex-shrink: 0; gap: 6px; height: 48px;
   }
-  .header-title { font-size: 15px; font-weight: bold; white-space: nowrap; }
+  .header-title-wrap { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
+  .header-title {
+    font-size: 15px; font-weight: bold; white-space: nowrap;
+    background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px;
+    padding: 4px 8px; color: #1e293b; cursor: pointer; font-family: inherit;
+  }
+  .header-title:active { background: #e2e8f0; }
+  .header-title.static-title {
+    background: transparent; border-color: transparent; padding: 4px 2px; cursor: default;
+  }
+  .ver-badge { font-size: 10px; color: #64748b; font-weight: 600; white-space: nowrap; }
+  .pane-month-btn {
+    border: 1px solid #cbd5e1; background: #fff; color: #1e293b;
+    border-radius: 4px; padding: 2px 7px; font-size: 12px; font-weight: bold;
+    cursor: pointer; font-family: inherit; white-space: nowrap;
+  }
+  .pane-month-btn:active { background: #e2e8f0; }
+  .year-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  }
+  .year-opt {
+    padding: 12px 6px; border: 1px solid #cbd5e1; border-radius: 8px;
+    background: #f8fafc; color: #1e293b; font-size: 15px; font-weight: bold;
+    cursor: pointer; font-family: inherit;
+  }
+  .year-opt.active {
+    background: #0078d7; color: #fff; border-color: #0078d7;
+  }
+  .field-header-row {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 3px;
+  }
+  .field-label {
+    font-size: 12px; font-weight: bold; color: #444;
+  }
+  .btn-gps {
+    border: 1px solid #93c5fd; background: #eff6ff; color: #1d4ed8;
+    border-radius: 5px; padding: 3px 8px; font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: inherit;
+  }
+  .btn-gps:active { background: #dbeafe; }
+  .btn-gps:disabled { opacity: 0.6; cursor: wait; }
+  .form-group textarea.single-line-area {
+    height: 39px; min-height: 39px; resize: none;
+    overflow-x: auto; overflow-y: hidden; white-space: nowrap;
+    line-height: 1.4; font-size: 16px;
+  }
   .header-actions { display: flex; align-items: center; gap: 6px; }
   .btn {
     border: 1px solid #cbd5e1; background: #fff; color: #222;
@@ -157,7 +202,10 @@
 <body>
 <div id="app">
   <div class="header">
-    <div id="headerMonth" class="header-title">HawkDiary v0.8</div>
+    <div class="header-title-wrap">
+      <button type="button" id="headerMonth" class="header-title" onclick="openYearPicker('cal')">HawkDiary</button>
+      <span class="ver-badge">v0.9</span>
+    </div>
     <div class="header-actions">
       <button class="btn" onclick="jumpToToday()">今月</button>
       <button id="btnToggle" class="btn" onclick="toggleView()">リスト比較</button>
@@ -192,7 +240,7 @@
       <div class="list-pane">
         <div class="pane-header">
           <button class="pane-btn" onclick="shiftList('left', -1)">◀</button>
-          <span id="leftMonthLbl">-</span>
+          <button type="button" id="leftMonthLbl" class="pane-month-btn" onclick="openYearPicker('left')">-</button>
           <button class="pane-btn" onclick="shiftList('left', 1)">▶</button>
         </div>
         <div id="leftScroll" class="list-scroll"></div>
@@ -200,7 +248,7 @@
       <div class="list-pane">
         <div class="pane-header">
           <button class="pane-btn" onclick="shiftList('right', -1)">◀</button>
-          <span id="rightMonthLbl">-</span>
+          <button type="button" id="rightMonthLbl" class="pane-month-btn" onclick="openYearPicker('right')">-</button>
           <button class="pane-btn" onclick="shiftList('right', 1)">▶</button>
         </div>
         <div id="rightScroll" class="list-scroll"></div>
@@ -222,8 +270,14 @@
         <input type="text" id="inpName" oninput="syncCurrentForm()">
       </div>
       <div class="form-group">
-        <label>住所</label>
-        <input type="text" id="inpAddress" oninput="syncCurrentForm()">
+        <div class="field-header-row">
+          <span class="field-label">住&#8203;所</span>
+          <button type="button" id="btnGpsAddr" class="btn-gps" onclick="fillAddressFromGPS()">📍 現在地</button>
+        </div>
+        <textarea id="inpField2" name="f2_noautofill" class="single-line-area" rows="1"
+          autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+          data-lpignore="true" data-1p-ignore="true"
+          oninput="onAddrInput()" onkeydown="onAddrKeyDown(event)"></textarea>
       </div>
       <div class="form-group">
         <label>時間</label>
@@ -241,6 +295,18 @@
     <div class="modal-footer">
       <button class="btn btn-primary" onclick="saveModal()">保存</button>
       <button class="btn btn-danger" onclick="deleteCurrentItem()">削除</button>
+    </div>
+  </div>
+</div>
+
+<div id="yearModal" class="modal-backdrop" onclick="if (event.target === this) closeYearPicker()">
+  <div class="modal" style="max-width: 340px;">
+    <div class="modal-header">
+      <div id="yearModalTitle" class="modal-title">年を選択</div>
+      <button type="button" class="btn" onclick="closeYearPicker()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="yearGrid" class="year-grid"></div>
     </div>
   </div>
 </div>
@@ -557,6 +623,10 @@
     return null;
   }
 
+  var currentCalYear = TODAY.getFullYear();
+  var currentCalMonth = TODAY.getMonth() + 1;
+  var yearPickerTarget = 'cal';
+
   function updateCalendarHeader() {
     if (isListView) return;
     var container = document.getElementById('calScroll');
@@ -565,15 +635,76 @@
     var cell = el ? el.closest('[data-date]') : null;
     if (cell && cell.dataset.date) {
       var parts = cell.dataset.date.split('-');
-      document.getElementById('headerMonth').textContent = parts[0] + '年 ' + Number(parts[1]) + '月 v0.8';
+      currentCalYear = Number(parts[0]);
+      currentCalMonth = Number(parts[1]);
+      var hm = document.getElementById('headerMonth');
+      hm.classList.remove('static-title');
+      hm.textContent = currentCalYear + '年 ' + currentCalMonth + '月 ▾';
     }
   }
 
   function updateListHeaders() {
     var ld = getTopDateOfContainer('leftScroll');
     var rd = getTopDateOfContainer('rightScroll');
-    if (ld) document.getElementById('leftMonthLbl').textContent = ld.getFullYear() + '/' + (ld.getMonth() + 1);
-    if (rd) document.getElementById('rightMonthLbl').textContent = rd.getFullYear() + '/' + (rd.getMonth() + 1);
+    if (ld) document.getElementById('leftMonthLbl').textContent = ld.getFullYear() + '/' + (ld.getMonth() + 1) + ' ▾';
+    if (rd) document.getElementById('rightMonthLbl').textContent = rd.getFullYear() + '/' + (rd.getMonth() + 1) + ' ▾';
+  }
+
+  function openYearPicker(target) {
+    if (target === 'cal' && isListView) return;
+    yearPickerTarget = target;
+
+    var curYear = currentCalYear;
+    var title = '年を選択';
+    if (target === 'left') {
+      var ld = getTopDateOfContainer('leftScroll');
+      if (ld) curYear = ld.getFullYear();
+      title = '年を選択（左リスト）';
+    } else if (target === 'right') {
+      var rd = getTopDateOfContainer('rightScroll');
+      if (rd) curYear = rd.getFullYear();
+      title = '年を選択（右リスト）';
+    }
+    document.getElementById('yearModalTitle').textContent = title;
+
+    var grid = document.getElementById('yearGrid');
+    grid.innerHTML = '';
+    for (var y = START_YEAR; y <= END_YEAR; y++) {
+      (function(yr) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'year-opt' + (yr === curYear ? ' active' : '');
+        btn.textContent = yr + '年';
+        btn.onclick = function() { selectYear(yr); };
+        grid.appendChild(btn);
+      })(y);
+    }
+    document.getElementById('yearModal').classList.add('open');
+  }
+
+  function closeYearPicker() {
+    document.getElementById('yearModal').classList.remove('open');
+  }
+
+  function selectYear(yr) {
+    closeYearPicker();
+    if (yearPickerTarget === 'cal') {
+      var targetDate = fmtDate(new Date(yr, currentCalMonth - 1, 1));
+      scrollToDateInContainer('calScroll', targetDate);
+      currentCalYear = yr;
+      var hm = document.getElementById('headerMonth');
+      hm.textContent = currentCalYear + '年 ' + currentCalMonth + '月 ▾';
+    } else {
+      var id = yearPickerTarget === 'left' ? 'leftScroll' : 'rightScroll';
+      var cur = getTopDateOfContainer(id) || new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+      var next = new Date(yr, cur.getMonth(), 1);
+      isSyncing = true;
+      scrollToDateInContainer(id, fmtDate(next));
+      lastLeftTop = document.getElementById('leftScroll').scrollTop;
+      lastRightTop = document.getElementById('rightScroll').scrollTop;
+      isSyncing = false;
+      updateListHeaders();
+    }
   }
 
   function toggleView() {
@@ -581,10 +712,13 @@
     document.getElementById('calendarView').style.display = isListView ? 'none' : 'flex';
     document.getElementById('listView').style.display = isListView ? 'flex' : 'none';
     document.getElementById('btnToggle').textContent = isListView ? 'カレンダー' : 'リスト比較';
+    var hm = document.getElementById('headerMonth');
     if (isListView) {
-      document.getElementById('headerMonth').textContent = 'リスト比較 v0.8';
+      hm.classList.add('static-title');
+      hm.textContent = 'リスト比較';
       resetCompareDates();
     } else {
+      hm.classList.remove('static-title');
       updateCalendarHeader();
     }
   }
@@ -641,16 +775,31 @@
   function loadFormFromCurrent() {
     var it = editItems[editIndex];
     document.getElementById('inpName').value = it.name || '';
-    document.getElementById('inpAddress').value = it.address || '';
+    document.getElementById('inpField2').value = it.address || '';
     document.getElementById('inpTime').value = it.time || '';
     document.getElementById('inpAmount').value = it.amount || '';
     document.getElementById('inpNotes').value = it.notes || '';
   }
 
+  function onAddrKeyDown(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      e.target.blur();
+    }
+  }
+
+  function onAddrInput() {
+    var el = document.getElementById('inpField2');
+    if (/[\r\n]/.test(el.value)) {
+      el.value = el.value.replace(/[\r\n]+/g, ' ');
+    }
+    syncCurrentForm();
+  }
+
   function syncCurrentForm() {
     var it = editItems[editIndex];
     it.name = document.getElementById('inpName').value;
-    it.address = document.getElementById('inpAddress').value;
+    it.address = document.getElementById('inpField2').value;
     it.time = document.getElementById('inpTime').value;
     it.amount = document.getElementById('inpAmount').value;
     it.notes = document.getElementById('inpNotes').value;
@@ -658,6 +807,119 @@
     if (activeTab) {
       activeTab.textContent = it.name.trim() ? it.name.trim() : ('予定 ' + (editIndex + 1));
     }
+  }
+
+  function cleanTownName(str) {
+    if (!str) return '';
+    var s = String(str).trim();
+    // 単独の「〇丁目」は除外
+    if (/^[0-9０-９一二三四五六七八九十百]+丁目$/.test(s)) return '';
+    // 末尾に付いた丁目・番地を除去（三ツ境・二宮などの町名自体は維持）
+    s = s.replace(/[0-9０-９一二三四五六七八九十百]+丁目([0-9０-９\-ー−]+(番地?|号)?)?$/, '');
+    s = s.replace(/[0-9０-９]+([\-ー−][0-9０-９]+)*(番地?|号)?$/, '');
+    return s.trim();
+  }
+
+  function formatCityToTown(addr) {
+    if (!addr) return '';
+    var parts = [];
+    function addPart(val) {
+      if (!val) return;
+      var v = String(val).trim();
+      if (!v) return;
+      var joined = parts.join('');
+      if (parts.indexOf(v) !== -1 || joined.indexOf(v) !== -1) return;
+      parts.push(v);
+    }
+
+    // 1. 市区町村（市・特別区・町・村）
+    var muni = addr.city || addr.town || addr.village || addr.municipality || '';
+    addPart(muni);
+
+    // 2. 政令指定都市の区
+    var ward = addr.city_district || addr.ward || addr.borough || '';
+    if (!ward && addr.suburb && /区$/.test(addr.suburb)) {
+      ward = addr.suburb;
+    }
+    addPart(ward);
+
+    // 3. 町域・大字（番地・丁目は除く）
+    var townCandidates = [
+      (addr.suburb && !/区$/.test(addr.suburb)) ? addr.suburb : '',
+      addr.quarter || '',
+      addr.hamlet || '',
+      addr.neighbourhood || ''
+    ];
+    for (var i = 0; i < townCandidates.length; i++) {
+      var t = cleanTownName(townCandidates[i]);
+      if (t) {
+        addPart(t);
+        break;
+      }
+    }
+
+    return parts.join('');
+  }
+
+  function fillAddressFromGPS() {
+    if (!navigator.geolocation) {
+      alert('この端末またはブラウザでは位置情報を利用できません。');
+      return;
+    }
+    var field = document.getElementById('inpField2');
+    if (field.value.trim() && !confirm('現在入力されている住所を現在地で上書きしますか？')) {
+      return;
+    }
+
+    var btn = document.getElementById('btnGpsAddr');
+    btn.disabled = true;
+    btn.textContent = '取得中...';
+
+    navigator.geolocation.getCurrentPosition(
+      function(pos) {
+        var lat = pos.coords.latitude;
+        var lon = pos.coords.longitude;
+        var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2'
+          + '&lat=' + encodeURIComponent(lat)
+          + '&lon=' + encodeURIComponent(lon)
+          + '&accept-language=ja&addressdetails=1';
+
+        fetch(url, { method: 'GET', headers: { 'Accept': 'application/json' } })
+          .then(function(res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .then(function(data) {
+            var formatted = formatCityToTown(data && data.address ? data.address : null);
+            if (!formatted) {
+              throw new Error('住所を特定できませんでした。');
+            }
+            field.value = formatted;
+            syncCurrentForm();
+          })
+          .catch(function(err) {
+            alert('住所の変換に失敗しました: ' + (err && err.message ? err.message : err));
+          })
+          .finally(function() {
+            btn.disabled = false;
+            btn.textContent = '📍 現在地';
+          });
+      },
+      function(err) {
+        var msg = '現在地を取得できませんでした。';
+        if (err && err.code === 1) {
+          msg = '位置情報の利用が許可されていません。iPhoneの「設定」→「プライバシーとセキュリティ」→「位置情報サービス」→「SafariのWebサイト」をご確認ください。';
+        } else if (err && err.code === 2) {
+          msg = '位置情報を取得できませんでした。電波状況を確認して再度お試しください。';
+        } else if (err && err.code === 3) {
+          msg = '位置情報の取得がタイムアウトしました。もう一度お試しください。';
+        }
+        alert(msg);
+        btn.disabled = false;
+        btn.textContent = '📍 現在地';
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+    );
   }
 
   function deleteCurrentItem() {
